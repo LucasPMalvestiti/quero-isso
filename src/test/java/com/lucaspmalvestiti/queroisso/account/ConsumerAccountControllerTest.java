@@ -1,0 +1,121 @@
+package com.lucaspmalvestiti.queroisso.account;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Locale;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+public class ConsumerAccountControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void shouldCreateConsumerAccountWithValidRequest(
+            @Autowired JdbcTemplate jdbcTemplate,
+            @Autowired PasswordEncoder passwordEncoder) throws Exception {
+        String email = "consumer-" + UUID.randomUUID() + "@example.com";
+        mockMvc.perform(post("/api/consumers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "%s",
+                                            "password": "password123"
+                                         }
+                                         """.formatted(email)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.createdAt").exists())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+
+        String storedHash = jdbcTemplate.queryForObject(
+                "SELECT password_hash FROM consumer_accounts WHERE email = ?",
+                String.class,
+                email
+        );
+
+        assertNotEquals("password123", storedHash);
+        assertTrue(passwordEncoder.matches("password123", storedHash));
+    }
+
+    @Test
+    void shouldNotCreateConsumerAccountWithInvalidRequest() throws Exception {
+        mockMvc.perform(post("/api/consumers").contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "invalid",
+                                            "password": "short"
+                                         }
+                                         """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @MethodSource("passwordBoundaryCases")
+    void shouldValidatePasswordUtf8ByteLimit(String password, int expectedStatus) throws Exception {
+        String email = "consumer-" + UUID.randomUUID() + "@example.com";
+
+        mockMvc.perform(post("/api/consumers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "%s",
+                                            "password": "%s"
+                                         }
+                                         """.formatted(email, password)))
+                .andExpect(status().is(expectedStatus));
+    }
+
+    private static Stream<Arguments> passwordBoundaryCases() {
+        return Stream.of(
+                Arguments.of("a".repeat(72), 201),
+                Arguments.of("a".repeat(73), 400),
+                Arguments.of("é".repeat(36), 201),
+                Arguments.of("é".repeat(37), 400)
+        );
+    }
+
+    @Test
+    void shouldNotCreateConsumerAccountWithExistentEmail() throws Exception {
+        String email = "consumer-" + UUID.randomUUID() + "@example.com";
+        mockMvc.perform(post("/api/consumers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "%s",
+                                            "password": "password123"
+                                         }
+                                         """.formatted(email)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/consumers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "%s",
+                                            "password": "password123"
+                                         }
+                                         """.formatted(email.toUpperCase(Locale.ROOT))))
+                .andExpect(status().isConflict());
+    }
+}
