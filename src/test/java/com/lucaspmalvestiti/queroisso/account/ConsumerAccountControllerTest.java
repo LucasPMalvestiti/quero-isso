@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +36,7 @@ public class ConsumerAccountControllerTest {
             @Autowired PasswordEncoder passwordEncoder) throws Exception {
         String email = "consumer-" + UUID.randomUUID() + "@example.com";
         mockMvc.perform(post("/api/consumers")
+                                .with(csrf().asHeader())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                          {
@@ -61,7 +63,9 @@ public class ConsumerAccountControllerTest {
 
     @Test
     void shouldNotCreateConsumerAccountWithInvalidRequest() throws Exception {
-        mockMvc.perform(post("/api/consumers").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/consumers")
+                                .with(csrf().asHeader())
+                                .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                          {
                                             "email": "invalid",
@@ -77,6 +81,7 @@ public class ConsumerAccountControllerTest {
         String email = "consumer-" + UUID.randomUUID() + "@example.com";
 
         mockMvc.perform(post("/api/consumers")
+                                .with(csrf().asHeader())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                          {
@@ -100,6 +105,7 @@ public class ConsumerAccountControllerTest {
     void shouldNotCreateConsumerAccountWithExistentEmail() throws Exception {
         String email = "consumer-" + UUID.randomUUID() + "@example.com";
         mockMvc.perform(post("/api/consumers")
+                                .with(csrf().asHeader())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                          {
@@ -109,6 +115,7 @@ public class ConsumerAccountControllerTest {
                                          """.formatted(email)))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/consumers")
+                                .with(csrf().asHeader())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                          {
@@ -117,5 +124,19 @@ public class ConsumerAccountControllerTest {
                                          }
                                          """.formatted(email.toUpperCase(Locale.ROOT))))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldRejectRegistrationWithoutCsrfToken() throws Exception {
+        String email = "consumer-" + UUID.randomUUID() + "@example.com";
+        mockMvc.perform(post("/api/consumers")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                         {
+                                            "email": "%s",
+                                            "password": "password123"
+                                         }
+                                         """.formatted(email)))
+                .andExpect(status().isForbidden());
     }
 }

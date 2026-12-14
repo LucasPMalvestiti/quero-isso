@@ -10,7 +10,6 @@ import org.postgresql.util.ServerErrorMessage;
 public class ConsumerAccountService {
 
     private final ConsumerAccountRepository accountRepository;
-
     private final PasswordEncoder passwordEncoder;
 
     public ConsumerAccountService(

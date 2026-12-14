@@ -12,8 +12,8 @@ public class RegisterConsumerRequest {
     public RegisterConsumerRequest() {}
 
     @NotBlank(message = "Email must not be blank")
-    @Size(max = 320)
-    @Email
+    @Size(max = 320, message = "Email must contain a maximum of 320 characters")
+    @Email(message = "Invalid email format")
     private String email;
     @NotBlank(message = "Password must not be blank")
     @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
