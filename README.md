@@ -82,6 +82,15 @@ Example response:
 }
 ```
 
+### Log out
+
+After login, call `GET /api/csrf` with the current session cookie to obtain a new token. Send `POST /api/consumers/logout` with that cookie and the new CSRF header. The request has no body.
+
+| Status | Description |
+| --- | --- |
+| `204 No Content` | The server invalidates the session and expires `JSESSIONID`. The previous session can no longer access `GET /api/consumers/me`. |
+| `403 Forbidden` | The CSRF token is missing or invalid. An authenticated session remains active. |
+
 ### Example flow (PowerShell)
 
 From a terminal with the application running locally:
@@ -106,6 +115,9 @@ Invoke-RestMethod "$baseUrl/api/consumers/me" -WebSession $session
 
 $csrf = Invoke-RestMethod "$baseUrl/api/csrf" -WebSession $session
 $headers[$csrf.headerName] = $csrf.token
+
+Invoke-RestMethod "$baseUrl/api/consumers/logout" -Method Post -WebSession $session `
+    -Headers $headers
 ```
 
 The `WebSession` object preserves cookies between requests, including the updated session cookie after login.
@@ -129,8 +141,8 @@ Edit the collection in Postman Local View and commit its YAML changes with the c
 
 ## Tests
 
-With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover consumer registration, case-insensitive login, invalid credentials, password length limits, CSRF protection, authentication persistence, session ID rotation, CSRF token invalidation after login, authenticated profile retrieval, isolation between consumer sessions, and rejection of unauthenticated or unauthorized profile requests. GitHub Actions runs the build and tests on pull requests targeting `main`.
+With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover registration, login, CSRF protection, session ID rotation, profile access and isolation, and logout. The logout tests verify session invalidation, cookie expiration, and continued profile access when logout is rejected for missing or invalid CSRF. GitHub Actions runs the build and tests on pull requests targeting `main`.
 
 ## Current status
 
-Consumer registration, email/password authentication with HTTP sessions, CSRF protection, authenticated consumer profile retrieval, and the initial database migration are implemented. The dedicated consumer logout endpoint, purchase intentions, merchant accounts, and offers are planned.
+Consumer registration, email/password login with HTTP sessions, CSRF protection, authenticated profile retrieval, consumer logout, and the initial database migration are implemented. Purchase intentions, merchant accounts, and offers are planned.

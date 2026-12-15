@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
@@ -27,6 +28,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -177,6 +179,66 @@ public class ConsumerAuthenticationControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void shouldLogoutAuthenticatedConsumer() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        logoutWithRealCsrf(result.session()).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldInvalidateSessionAfterLogout() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        logoutWithRealCsrf(result.session()).andExpect(status().isNoContent());
+        assertTrue(result.session().isInvalid());
+    }
+
+    @Test
+    void shouldExpireSessionCookieAfterLogout() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        logoutWithRealCsrf(result.session())
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("JSESSIONID", 0));
+    }
+
+    @Test
+    void shouldRejectProfileRequestAfterLogout() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        mockMvc.perform(get("/api/consumers/me").session(result.session()))
+                .andExpect(status().isOk());
+
+        logoutWithRealCsrf(result.session()).andExpect(status().isNoContent());
+        assertTrue(result.session().isInvalid());
+
+        mockMvc.perform(get("/api/consumers/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectLogoutWithoutCsrfToken() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        mockMvc.perform(post("/api/consumers/logout").session(result.session()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/consumers/me").session(result.session()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldRejectLogoutWithInvalidCsrfToken() throws Exception {
+        LoginResult result = loginWithRealCsrf();
+
+        mockMvc.perform(post("/api/consumers/logout").session(result.session())
+                                .header("X-CSRF-TOKEN", "invalid-token"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/consumers/me").session(result.session()))
+                .andExpect(status().isOk());
+    }
+
 
     private ConsumerAccount createConsumer() {
         return createConsumer(DEFAULT_PASSWORD);
@@ -256,6 +318,23 @@ public class ConsumerAuthenticationControllerTest {
                 csrfHeader,
                 csrfToken
         );
+    }
+
+    private ResultActions logoutWithRealCsrf(
+            MockHttpSession session) throws Exception {
+
+        MvcResult csrfResult = mockMvc.perform(get("/api/csrf").session(session))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String response = csrfResult.getResponse().getContentAsString();
+
+        String csrfHeader = JsonPath.read(response, "$.headerName");
+        String csrfToken = JsonPath.read(response, "$.token");
+
+        return mockMvc.perform(post("/api/consumers/logout")
+                                       .session(session)
+                                       .header(csrfHeader, csrfToken));
     }
 
 }
