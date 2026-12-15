@@ -110,6 +110,23 @@ $headers[$csrf.headerName] = $csrf.token
 
 The `WebSession` object preserves cookies between requests, including the updated session cookie after login.
 
+## Postman collection
+
+The repository includes a versioned Postman collection managed through Postman Native Git. The [postman/](postman/) directory contains the YAML collection, requests, scripts, and local development environment. The [.postman/resources.yaml](.postman/resources.yaml) file maps these resources to the associated Postman workspace.
+
+To run the consumer authentication flow:
+
+1. Start PostgreSQL and the application using the local development instructions above.
+2. In the Postman desktop app, connect the repository root to the project workspace and select Local View.
+3. Select the `QueroIsso - Local` environment and clear any existing `JSESSIONID` cookie for the local API before starting a new run.
+4. Open the `QueroIsso API` collection and run the `Consumer Authentication` folder in request order (01 through 07), with the cookie jar enabled for requests that require a session.
+
+The collection checks profile access without a session, obtains a CSRF token, checks anonymous session access, registers a consumer with a unique test email, logs in, verifies the authenticated profile, and checks access without the session cookie. Its scripts capture the CSRF token and registered consumer ID automatically and assert the expected HTTP responses and profile fields.
+
+The environment uses a local API URL and a synthetic test password. Keep actual credentials, session cookies, and generated CSRF tokens out of version control. After a successful login, obtain a fresh CSRF token before another protected POST request.
+
+Edit the collection in Postman Local View and commit its YAML changes with the corresponding API changes. Review exported environment values and scripts before staging them.
+
 ## Tests
 
 With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover consumer registration, case-insensitive login, invalid credentials, password length limits, CSRF protection, authentication persistence, session ID rotation, CSRF token invalidation after login, authenticated profile retrieval, isolation between consumer sessions, and rejection of unauthenticated or unauthorized profile requests. GitHub Actions runs the build and tests on pull requests targeting `main`.
