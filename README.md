@@ -124,18 +124,23 @@ The `WebSession` object preserves cookies between requests, including the update
 
 ## Postman collection
 
-The repository includes a versioned Postman collection managed through Postman Native Git. The [postman/](postman/) directory contains the YAML collection, requests, scripts, and local development environment. The [.postman/resources.yaml](.postman/resources.yaml) file maps these resources to the associated Postman workspace.
+The repository includes the `QueroIsso API` collection managed through Postman Native Git. [postman/](postman/) contains the YAML resources, and [.postman/resources.yaml](.postman/resources.yaml) maps them to the Postman workspace.
+
+| Folder | Purpose |
+| --- | --- |
+| `Consumer / Account` | Requests to register a consumer and read the current profile. |
+| `Consumer / Authentication` | Requests to log in and log out. |
+| `Security` | Request to obtain or refresh the CSRF token for the current session. |
+| `Test Scenarios / Consumer Authentication / Authentication Lifecycle` | Ordered requests with assertions for the full authentication flow. |
 
 To run the consumer authentication flow:
 
 1. Start PostgreSQL and the application using the local development instructions above.
 2. In the Postman desktop app, connect the repository root to the project workspace and select Local View.
-3. Select the `QueroIsso - Local` environment and clear any existing `JSESSIONID` cookie for the local API before starting a new run.
-4. Open the `QueroIsso API` collection and run the `Consumer Authentication` folder in request order (01 through 07), with the cookie jar enabled for requests that require a session.
+3. Select `QueroIsso - Local`. Set `baseUrl` to `http://localhost:8080` and `consumerPassword` to a synthetic test password such as `password123` in your local environment. Clear any existing `JSESSIONID` cookie for the API before starting a new run.
+4. Run the `Authentication Lifecycle` folder in request order (01 through 10). Keep the cookie jar enabled so the requests can share the session where required.
 
-The collection checks profile access without a session, obtains a CSRF token, checks anonymous session access, registers a consumer with a unique test email, logs in, verifies the authenticated profile, and checks access without the session cookie. Its scripts capture the CSRF token and registered consumer ID automatically and assert the expected HTTP responses and profile fields.
-
-The environment uses a local API URL and a synthetic test password. Keep actual credentials, session cookies, and generated CSRF tokens out of version control. After a successful login, obtain a fresh CSRF token before another protected POST request.
+The scenario checks anonymous access, registers a consumer with a unique test email, logs in, verifies the profile, refreshes the CSRF token, and logs out. It checks cookie expiration and confirms that the profile returns `401` after logout. Scripts set `consumerEmail`, `consumerId`, and `csrfToken` as needed during the run. Keep runtime values and actual credentials out of the versioned environment.
 
 Edit the collection in Postman Local View and commit its YAML changes with the corresponding API changes. Review exported environment values and scripts before staging them.
 

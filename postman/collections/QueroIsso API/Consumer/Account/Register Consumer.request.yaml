@@ -1,0 +1,38 @@
+$kind: http-request
+description: Creates a consumer account using an email address and password. Registration does not authenticate the consumer
+url: "{{baseUrl}}/api/consumers"
+method: POST
+headers:
+  Content-Type: application/json
+  X-CSRF-TOKEN: "{{csrfToken}}"
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"{{consumerEmail}}\",\r
+
+    \    \"password\": \"{{consumerPassword}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Consumer registered successfully", function () {
+          pm.response.to.have.status(201);
+      });
+
+      if (pm.response.code === 201) {
+          const response = pm.response.json();
+
+          pm.environment.set("consumerId", response.id);
+      }
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      const email = "consumer-" +
+          pm.variables.replaceIn("{{$guid}}") +
+          "@example.com";
+
+      pm.environment.set("consumerEmail", email);
+    language: text/javascript
+order: 1000

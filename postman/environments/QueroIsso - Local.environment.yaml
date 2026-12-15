@@ -1,12 +1,10 @@
 name: QueroIsso - Local
 values:
   - key: baseUrl
-    value: "http://localhost:8080"
+    value: ''
   - key: consumerEmail
-    value: ""
+    value: ''
   - key: consumerPassword
-    value: "password123"
+    value: ''
   - key: consumerId
-    value: ""
-  - key: csrfToken
-    value: ""
+    value: ''

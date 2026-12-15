@@ -34,4 +34,4 @@ scripts:
 
       pm.environment.set("consumerEmail", email);
     language: text/javascript
-order: 4000
+order: 5000

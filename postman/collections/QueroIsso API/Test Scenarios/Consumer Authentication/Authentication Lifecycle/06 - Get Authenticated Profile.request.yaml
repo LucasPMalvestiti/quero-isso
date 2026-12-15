@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/consumers/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Consumer identity is correct", function () {
+          const response = pm.response.json();
+
+          pm.expect(response.id)
+              .to.eql(pm.environment.get("consumerId"));
+
+          pm.expect(response.email)
+              .to.eql(pm.environment.get("consumerEmail"));
+      });
+
+      pm.test("Response contains only profile fields", function () {
+          pm.expect(pm.response.json())
+              .to.have.all.keys("id", "email");
+      });
+    language: text/javascript
+order: 7000
