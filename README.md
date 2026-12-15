@@ -67,6 +67,21 @@ Send `POST /api/consumers/login` with the email and password in the same JSON fo
 
 On successful login, the server rotates the existing session ID to protect against session fixation and invalidates the previous CSRF token. The client should keep the new session cookie and request a fresh token from `GET /api/csrf` before submitting another protected POST request.
 
+### Current consumer profile
+
+In the account domain, an account represents the consumer's identity, credentials, and account lifecycle. A profile represents the consumer-facing information available to the authenticated consumer. `ConsumerAccountResponse` is the registration response (`id`, `email`, `createdAt`), while `ConsumerProfileResponse` is the current consumer response (`id`, `email`). Both expose only the fields needed by their respective API contracts; credentials and password hashes are internal account data.
+
+`GET /api/consumers/me` retrieves the current consumer's profile from the authenticated session. It returns `200 OK` for an authenticated consumer, `401 Unauthorized` without an authenticated session, and `403 Forbidden` for an authenticated user without the consumer role. Send the current session cookie; no CSRF header is required for this GET request.
+
+Example response:
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "consumer@example.com"
+}
+```
+
 ### Example flow (PowerShell)
 
 From a terminal with the application running locally:
@@ -87,6 +102,8 @@ Invoke-RestMethod "$baseUrl/api/consumers" -Method Post -WebSession $session `
 Invoke-RestMethod "$baseUrl/api/consumers/login" -Method Post -WebSession $session `
     -Headers $headers -ContentType 'application/json' -Body $body
 
+Invoke-RestMethod "$baseUrl/api/consumers/me" -WebSession $session
+
 $csrf = Invoke-RestMethod "$baseUrl/api/csrf" -WebSession $session
 $headers[$csrf.headerName] = $csrf.token
 ```
@@ -95,8 +112,8 @@ The `WebSession` object preserves cookies between requests, including the update
 
 ## Tests
 
-With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover consumer registration, case-insensitive login, invalid credentials, password length limits, CSRF protection, authentication persistence, session ID rotation, and CSRF token invalidation after login. GitHub Actions runs the build and tests on pull requests targeting `main`.
+With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover consumer registration, case-insensitive login, invalid credentials, password length limits, CSRF protection, authentication persistence, session ID rotation, CSRF token invalidation after login, authenticated profile retrieval, isolation between consumer sessions, and rejection of unauthenticated or unauthorized profile requests. GitHub Actions runs the build and tests on pull requests targeting `main`.
 
 ## Current status
 
-Consumer registration, email/password authentication with HTTP sessions, CSRF protection, and the initial database migration are implemented. The authenticated consumer profile endpoint, dedicated consumer logout endpoint, purchase intentions, merchant accounts, and offers are planned.
+Consumer registration, email/password authentication with HTTP sessions, CSRF protection, authenticated consumer profile retrieval, and the initial database migration are implemented. The dedicated consumer logout endpoint, purchase intentions, merchant accounts, and offers are planned.
