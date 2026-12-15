@@ -1,0 +1,40 @@
+$kind: http-request
+url: "{{baseUrl}}/api/consumers/logout"
+method: POST
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Consumer logged out successfully", function () {
+          pm.response.to.have.status(204);
+      });
+
+      pm.test("Response body is empty", function () {
+          pm.expect(pm.response.text()).to.be.empty;
+      });
+
+      if (pm.response.code === 204) {
+          pm.environment.unset("csrfToken");
+      }
+
+      pm.test("Session cookie is expired", function () {
+          const sessionCookie = pm.response.headers.all()
+              .find(header =>
+                  header.key.toLowerCase() === "set-cookie" &&
+                  header.value.startsWith("JSESSIONID=")
+              );
+
+          pm.expect(sessionCookie).to.exist;
+
+          const maxAge = sessionCookie.value.match(/Max-Age=(-?\d+)/i);
+          const expires = sessionCookie.value.match(/Expires=([^;]+)/i);
+
+          const isExpired = maxAge
+              ? Number(maxAge[1]) <= 0
+              : expires !== null && Date.parse(expires[1]) <= Date.now();
+
+          pm.expect(isExpired).to.be.true;
+      });
+    language: text/javascript
+order: 10000

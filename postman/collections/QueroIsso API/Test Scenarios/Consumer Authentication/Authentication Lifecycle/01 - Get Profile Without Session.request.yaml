@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/consumers/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Access denied without authentication", function () {
+          pm.response.to.have.status(401);
+      });
+    language: text/javascript
+settings:
+  disableCookies: true
+order: 1000

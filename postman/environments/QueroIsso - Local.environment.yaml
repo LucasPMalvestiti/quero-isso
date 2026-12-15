@@ -1,0 +1,10 @@
+name: QueroIsso - Local
+values:
+  - key: baseUrl
+    value: ''
+  - key: consumerEmail
+    value: ''
+  - key: consumerPassword
+    value: ''
+  - key: consumerId
+    value: ''

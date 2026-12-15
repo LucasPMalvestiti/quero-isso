@@ -1,0 +1,17 @@
+$kind: http-request
+description: Returns the ID and email address of the authenticated consumer
+url: "{{baseUrl}}/api/consumers/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Response contains only profile fields", function () {
+          pm.expect(pm.response.json())
+              .to.have.all.keys("id", "email");
+      });
+    language: text/javascript
+order: 2000
