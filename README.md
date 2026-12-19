@@ -1,6 +1,15 @@
 # QueroIsso
 
-QueroIsso is a demand-driven marketplace where consumers publish purchase intentions and merchants respond with personalized offers. The product scope and open decisions are recorded in [PRODUCT.md](PRODUCT.md).
+QueroIsso is a demand-driven marketplace where consumers publish purchase requests and merchants respond with personalized offers.
+
+The project is under active development and focuses on building a maintainable backend using Java, Spring Boot, and PostgreSQL while applying software engineering, security, and automated testing practices.
+
+## Technologies
+
+- **Backend:** Java 21, Spring Boot, Spring MVC, Spring Security, Jakarta Bean Validation.
+- **Persistence:** PostgreSQL, Spring Data JPA, Hibernate, Flyway.
+- **Testing:** JUnit, Mockito, Spring Boot Test, MockMvc, Postman.
+- **Infrastructure:** Docker, Docker Compose, Maven, GitHub Actions.
 
 ## Requirements
 
@@ -16,7 +25,10 @@ Run these commands from the repository root:
 1. Copy `.env.example` to `.env` and replace `POSTGRES_PASSWORD` with a unique local password. `.env` is ignored by Git.
 2. Start PostgreSQL: `docker compose up -d db`.
 3. Check its health: `docker compose ps`.
-4. Start the application on Windows: `.\mvnw.cmd spring-boot:run`.
+4. Start the application:
+
+   - Windows: `.\mvnw.cmd spring-boot:run`
+   - Linux/macOS: `./mvnw spring-boot:run`
 
 Spring Boot imports the local `.env` when started from the repository root. Operating system environment variables can override its values. The database is published only on `127.0.0.1`; set `POSTGRES_PORT` in `.env` if port 5432 is occupied.
 
@@ -124,7 +136,9 @@ The `WebSession` object preserves cookies between requests, including the update
 
 ## Postman collection
 
-The repository includes the `QueroIsso API` collection managed through Postman Native Git. [postman/](postman/) contains the YAML resources, and [.postman/resources.yaml](.postman/resources.yaml) maps them to the Postman workspace.
+The repository includes the `QueroIsso API` collection managed through Postman Native Git. The [postman/](postman/) directory contains the versioned collection and environment definitions.
+
+Workspace-specific configuration and sensitive runtime values are kept local and must not be committed.
 
 | Folder | Purpose |
 | --- | --- |
@@ -146,7 +160,12 @@ Edit the collection in Postman Local View and commit its YAML changes with the c
 
 ## Tests
 
-With the local PostgreSQL service running, run `.\mvnw.cmd verify` from the repository root. Integration tests use the configured database and generate unique test email addresses. They cover registration, login, CSRF protection, session ID rotation, profile access and isolation, and logout. The logout tests verify session invalidation, cookie expiration, and continued profile access when logout is rejected for missing or invalid CSRF. GitHub Actions runs the build and tests on pull requests targeting `main`.
+With the local PostgreSQL service running, execute the tests from the repository root:
+
+- Windows: `.\mvnw.cmd verify`
+- Linux/macOS: `./mvnw verify`
+
+Integration tests use the configured database and generate unique test email addresses. They cover registration, login, CSRF protection, session ID rotation, profile access and isolation, and logout. The logout tests verify session invalidation, cookie expiration, and continued profile access when logout is rejected for missing or invalid CSRF. GitHub Actions runs the build and tests on pull requests targeting `main`.
 
 ## Current status
 

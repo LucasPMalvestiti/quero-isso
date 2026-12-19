@@ -14,3 +14,10 @@ out/
 .classpath
 .project
 .settings/
+
+# Private project documentation
+/AGENTS.md
+/PRODUCT.md
+
+# Local Postman workspace configuration
+/.postman/resources.yaml
