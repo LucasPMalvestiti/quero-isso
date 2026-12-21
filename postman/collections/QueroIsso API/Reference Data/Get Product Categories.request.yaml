@@ -1,0 +1,41 @@
+$kind: http-request
+url: "{{baseUrl}}/api/categories"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Response contains eight product categories", function () {
+          const categories = pm.response.json();
+
+          pm.expect(categories).to.be.an("array");
+          pm.expect(categories).to.have.lengthOf(8);
+      });
+
+      pm.test("Categories contain the expected fields", function () {
+          const categories = pm.response.json();
+
+          categories.forEach(category => {
+              pm.expect(category).to.have.all.keys("id", "code", "name");
+          });
+      });
+
+      pm.test("Categories are returned in the expected order", function () {
+          const codes = pm.response.json().map(category => category.code);
+
+          pm.expect(codes).to.deep.equal([
+              "ELECTRONICS",
+              "COMPUTERS_ACCESSORIES",
+              "HOME_DECOR",
+              "APPLIANCES",
+              "SPORTS_OUTDOORS",
+              "FASHION_ACCESSORIES",
+              "AUTOMOTIVE",
+              "OTHER"
+          ]);
+      });
+    language: text/javascript
+order: 1000

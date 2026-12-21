@@ -134,6 +134,30 @@ Invoke-RestMethod "$baseUrl/api/consumers/logout" -Method Post -WebSession $sess
 
 The `WebSession` object preserves cookies between requests, including the updated session cookie after login.
 
+## Product categories
+
+The API provides a predefined product category catalog that will be used when publishing purchase requests. Categories are persisted in PostgreSQL and initialized through Flyway migrations.
+
+### List product categories
+
+`GET /api/categories` returns all available product categories ordered by their identifiers.
+
+An authenticated HTTP session is required. A successful request returns `200 OK`, while an unauthenticated request returns `401 Unauthorized`. No CSRF token is required for this GET request.
+
+Each category contains a stable identifier, a unique code, and a display name.
+
+Example response item:
+
+```json
+{
+  "id": 1,
+  "code": "ELECTRONICS",
+  "name": "Electronics"
+}
+```
+
+The initial catalog contains eight categories. Category management operations are not exposed through the API.
+
 ## Postman collection
 
 The repository includes the `QueroIsso API` collection managed through Postman Native Git. The [postman/](postman/) directory contains the versioned collection and environment definitions.
@@ -146,6 +170,7 @@ Workspace-specific configuration and sensitive runtime values are kept local and
 | `Consumer / Authentication` | Requests to log in and log out. |
 | `Security` | Request to obtain or refresh the CSRF token for the current session. |
 | `Test Scenarios / Consumer Authentication / Authentication Lifecycle` | Ordered requests with assertions for the full authentication flow. |
+| `Reference Data` | Requests to retrieve reference data, including the product category catalog. |
 
 To run the consumer authentication flow:
 
@@ -169,4 +194,6 @@ Integration tests use the configured database and generate unique test email add
 
 ## Current status
 
-Consumer registration, email/password login with HTTP sessions, CSRF protection, authenticated profile retrieval, consumer logout, and the initial database migration are implemented. Purchase intentions, merchant accounts, and offers are planned.
+Consumer registration, email/password login with HTTP sessions, CSRF protection, authenticated profile retrieval, consumer logout, and product category catalog retrieval are implemented.
+
+Purchase request management is under development. Geographic reference data, merchant accounts, and commercial offers are planned.
